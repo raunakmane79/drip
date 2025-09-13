@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DripLab — Free API Edition (DummyJSON)</title>
+  <meta name="description" content="Fashion outfit generator using a free public API (DummyJSON) with on‑device virtual try‑on. No server or keys required.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#060708; --ink:#f2f4f6; --muted:#aeb4bb; --line:#1a1a1c; --radius:22px;
+      --shadow:0 14px 34px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.04);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,Helvetica,sans-serif;color:var(--ink);
+      background:
+        radial-gradient(1200px 600px at 80% -10%, #14151a 0%, transparent 45%),
+        radial-gradient(1000px 600px at 10% 110%, #15161a 0%, transparent 50%),
+        linear-gradient(180deg,#0a0b0d 0%, #0b0c0f 60%, #07080a 100%);
+      -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; overflow-x:hidden;}
+    a{color:inherit;text-decoration:none}
+    img{max-width:100%;display:block}
+    .container{width:min(1240px, 92vw);margin-inline:auto}
+    .topbar{position:sticky; top:0; z-index:60; backdrop-filter:saturate(180%) blur(18px); background:#0c0d10cc; border-bottom:1px solid #1a1a1c}
+    .nav{display:flex; align-items:center; justify-content:space-between; padding:14px 0}
+    .brand{display:flex; align-items:center; gap:.6rem; font-weight:900; letter-spacing:.02em}
+    .logo{width:28px; height:28px; border-radius:8px; background:conic-gradient(from 0deg, #fff, #c9d1ff, #fff); box-shadow:inset 0 -1px 0 rgba(0,0,0,.35); mask-image: radial-gradient(circle at 50% 50%, black 62%, transparent 63%)}
+    .menu{display:flex; gap:1.2rem; align-items:center}
+    .menu a{color:#e6e7e9cc; font-weight:500}
+    .menu a:hover{color:#fff}
+    .cta{padding:.8rem 1.05rem; border:1px solid #2a2a2b; border-radius:14px; background:linear-gradient(180deg,#19191b 0%,#121214 100%); color:#fff; font-weight:800; box-shadow:var(--shadow); transition:transform .2s ease}
+    .cta:hover{transform:translateY(-2px)}
+
+    .hero{position:relative; overflow:hidden; padding:clamp(48px,9vw,120px) 0 18px}
+    .hero-grid{display:grid; grid-template-columns:1.2fr .8fr; gap:40px; align-items:center}
+    .eyebrow{display:inline-flex; gap:.6rem; align-items:center; padding:6px 10px; border:1px solid #262627; border-radius:999px; background:#121214; box-shadow:var(--shadow)}
+    .h1{margin:14px 0 10px; font-size:clamp(2.1rem, 6vw, 4.1rem); line-height:1.02; letter-spacing:-.02em; font-weight:900}
+    .lead{color:#cbd0d6; font-size:1.1rem; line-height:1.72; max-width:64ch}
+
+    .panel{border:1px solid #1e1e20; background:linear-gradient(180deg,#141415 0%,#101011 100%); border-radius:22px; padding:18px; box-shadow:var(--shadow)}
+    .row{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+    .field{display:flex; flex-direction:column; gap:8px}
+    .label{font-weight:700; font-size:.92rem; color:#dfe3ea}
+    .input, .select, .textarea{width:100%; padding:1rem 1rem; border-radius:14px; border:1px solid #2a2a2b; background:#111112; color:#fff; outline:none}
+    .textarea{min-height:92px; resize:vertical}
+    .chips{display:flex; gap:8px; flex-wrap:wrap}
+    .chip{padding:.5rem .8rem; border:1px solid #2a2a2b; border-radius:999px; background:#111215; color:#dfe3ea; font-size:.82rem; box-shadow:var(--shadow); cursor:pointer; user-select:none}
+    .chip.active{background:#fff; color:#111}
+    .actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px}
+    .btn{padding:1rem 1.1rem; border-radius:14px; border:1px solid #2a2a2b; font-weight:900; background:#ffffff; color:#101010; cursor:pointer}
+    .btn.secondary{background:#161618; color:#f5f5f5; border-color:#2c2c2d}
+    .btn.ghost{background:transparent; color:#e8eaee}
+    .hint{font-size:.86rem; color:#aeb4bb}
+    .divider{height:1px; background:#1a1a1c; margin:16px 0}
+
+    .grid{display:grid; grid-template-columns:repeat(4,1fr); gap:12px}
+    @media (max-width:1100px){.grid{grid-template-columns:repeat(3,1fr)}}
+    @media (max-width:780px){.hero-grid{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}}
+    @media (max-width:520px){.grid{grid-template-columns:1fr}}
+    .card{border:1px solid #1d1d20; background:linear-gradient(180deg,#141415 0%,#101011 100%); border-radius:16px; padding:12px; display:flex; flex-direction:column; gap:10px; box-shadow:var(--shadow)}
+    .card img{width:100%; height:240px; object-fit:cover; border-radius:12px}
+    .meta{display:flex; align-items:center; justify-content:space-between; gap:8px}
+    .title{font-weight:800; font-size:.98rem}
+    .price{font-weight:900}
+    .pick{padding:.65rem .8rem; border:1px solid #2a2a2b; border-radius:12px; font-weight:800; background:#fff; color:#0f0f0f; cursor:pointer}
+    .pick[aria-pressed="true"]{background:#111; color:#fff; border-color:#444}
+
+    .skeleton{position:relative; overflow:hidden; background:#121214; border-radius:16px; border:1px solid #202024; height:320px}
+    .skeleton::after{content:""; position:absolute; inset:0; background:linear-gradient(90deg, transparent, rgba(255,255,255,.06), transparent); animation:shimmer 1.6s infinite}
+    @keyframes shimmer{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+
+    .selections{display:flex; gap:10px; flex-wrap:wrap}
+    .pill{display:inline-flex; gap:8px; align-items:center; padding:.55rem .8rem; border:1px solid #2a2a2b; border-radius:999px; background:#111215}
+    .pill button{background:transparent; border:none; color:#cdd1d7; cursor:pointer}
+
+    .tryon{display:grid; grid-template-columns:1.1fr .9fr; gap:16px; align-items:start}
+    @media (max-width:920px){.tryon{grid-template-columns:1fr}}
+    .drop{border:2px dashed #2a2a2b; border-radius:18px; padding:16px; display:flex; gap:12px; align-items:center; justify-content:center; min-height:180px; background:#0f1012}
+    .drop.dragover{border-color:#5f9bff}
+    .preview.panel{min-height:320px}
+    canvas{max-width:100%; height:auto; border-radius:12px}
+    footer{border-top:1px solid #1a1a1c; padding:26px 0; margin-top:42px; color:#bdbdbd}
+  </style>
+</head>
+<body>
+  <header class="topbar" aria-label="Site Header">
+    <div class="container nav">
+      <a href="#" class="brand" aria-label="Homepage"><span class="logo" aria-hidden="true"></span> DripLab</a>
+      <nav class="menu" aria-label="Primary">
+        <a href="#stylist">AI Stylist</a><a href="#catalog">Catalog</a><a href="#tryon">Virtual Try‑On</a>
+        <a class="cta" href="#how">How it works</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <span class="eyebrow">Apple‑style UI • FREE API</span>
+        <h1 class="h1">Type your vibe. <br/>We’ll fetch the fit.</h1>
+        <p class="lead">This version uses the public <b>DummyJSON Products API</b> (no key, CORS‑enabled) and does on‑device virtual try‑on. Just open this file and it works.</p>
+      </div>
+      <div class="panel">
+        <form id="styleForm" aria-label="AI Stylist form">
+          <div class="field">
+            <label class="label" for="prompt">What do you need?</label>
+            <textarea id="prompt" class="textarea" placeholder="e.g., ‘date‑night smart‑casual under $200’" required></textarea>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <div class="field">
+              <label class="label" for="budget">Budget (USD)</label>
+              <input id="budget" class="input" type="number" min="0" step="10" placeholder="200" />
+            </div>
+            <div class="field">
+              <label class="label" for="gender">Audience</label>
+              <select id="gender" class="select">
+                <option value="">Any</option><option>Men</option><option>Women</option><option>Unisex</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="margin-top:8px">
+            <div class="label">Optional style chips</div>
+            <div class="chips" id="chips"><span class="chip">Old Money</span><span class="chip">Streetwear</span><span class="chip">Smart Casual</span><span class="chip">Athleisure</span><span class="chip">Monochrome</span><span class="chip">Earth Tones</span></div>
+          </div>
+          <div class="actions">
+            <button class="btn" type="submit">Find outfits</button>
+            <button class="btn secondary" type="button" id="clear">Reset</button>
+          </div>
+          <p class="hint">Powered by <a href="https://dummyjson.com/docs/products" target="_blank" rel="noreferrer">dummyjson.com/products</a>.</p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="container" id="catalog" style="padding:18px 0 8px">
+    <h2>Catalog matches</h2>
+    <p class="hint">Free public data — titles/images may be generic, but the flow is identical to a real feed.</p>
+    <div class="grid" id="results" role="list"></div>
+    <div class="divider"></div>
+    <h3>Selected items</h3>
+    <div class="selections" id="chosen"></div>
+    <div class="actions" style="margin-top:10px">
+      <button class="btn" id="buildOutfit" disabled>Build outfit</button>
+      <button class="btn ghost" id="clearSelected" disabled>Clear</button>
+    </div>
+  </section>
+
+  <section class="container" id="tryon" style="padding:24px 0 36px">
+    <h2>Virtual Try‑On</h2>
+    <div class="tryon">
+      <div class="panel">
+        <div class="field">
+          <div class="label">Upload your photo</div>
+          <div id="drop" class="drop" aria-label="Drop a portrait here">
+            <input type="file" id="photo" accept="image/*" style="display:none" />
+            <button class="btn secondary" id="pick">Choose image</button>
+            <span class="hint">or drag & drop</span>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="tryOnBtn" disabled>Try on outfit</button>
+          <button class="btn ghost" id="download" disabled>Download preview</button>
+        </div>
+        <p class="hint">On‑device simulation: we overlay picked items as a bottom “rack” and apply a lighting pass.</p>
+      </div>
+      <div class="preview panel">
+        <canvas id="canvas" width="768" height="960" aria-label="Try‑on preview canvas"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <section class="container" id="how" style="padding:0 0 32px">
+    <div class="panel">
+      <h3>How this free build works</h3>
+      <ol class="hint">
+        <li><b>CatalogAdapter</b> calls <code>https://dummyjson.com/products/search?q=...</code> (no keys).</li>
+        <li><b>StylistEngine</b> parses your text and ranks items by style cues & budget.</li>
+        <li><b>Try‑On</b> is simulated in the browser with a canvas. Swap for a real API later if you get credits.</li>
+      </ol>
+      <p class="hint">You can deploy this file as a static site (GitHub Pages, Netlify, Vercel static, etc.).</p>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div class="hint">© 2035 DripLab. Free API edition.</div>
+      <div class="hint">Plain HTML/CSS/JS. No backend needed.</div>
+    </div>
+  </footer>
+
+  <script>
+    /* ------------------------
+       Toast helper
+       ------------------------ */
+    const toast = (msg, ms=2600)=>{
+      let el = document.getElementById('toast');
+      if(!el){ el = document.createElement('div'); el.id='toast'; el.className='toast'; document.body.appendChild(el);
+        Object.assign(el.style,{position:'fixed',bottom:'16px',left:'50%',transform:'translateX(-50%)',background:'#111215',border:'1px solid #2a2a2b',padding:'12px 14px',borderRadius:'12px',color:'#eaecef',zIndex:'80',display:'none'});}
+      el.textContent = msg; el.style.display='block'; setTimeout(()=> el.style.display='none', ms);
+    };
+
+    /* ------------------------
+       Free Catalog Adapter (DummyJSON)
+       ------------------------ */
+    const CatalogAdapter = {
+      async fetchCatalog({ q }){
+        const url = new URL('https://dummyjson.com/products/search');
+        url.searchParams.set('q', q || 'clothes');
+        url.searchParams.set('limit', '40');
+        const res = await fetch(url.toString(), { headers:{'Accept':'application/json'} });
+        if(!res.ok) throw new Error('Catalog fetch failed');
+        const data = await res.json();
+        return (data.products || []).map(p => ({
+          id: p.id,
+          title: p.title,
+          brand: p.brand || 'Brand',
+          gender: 'Unisex',
+          price: Number(p.price) || 0,
+          img: Array.isArray(p.images) && p.images.length ? p.images[0] : p.thumbnail,
+          tags: [p.category, ...(p.tags || [])].filter(Boolean)
+        }));
+      }
+    };
+
+    /* ------------------------
+       “AI” Stylist (rules)
+       ------------------------ */
+    const StylistEngine = {
+      parse(text){
+        const t = (text||'').toLowerCase();
+        return {
+          wantsDate: /date|evening|night|dinner/.test(t),
+          wantsGym: /gym|athlet|workout|training/.test(t),
+          wantsStreet: /street|bomber|techwear|sneaker|hoodie/.test(t),
+          wantsSmart: /smart|blazer|trouser|office|meeting|formal|oxford/.test(t),
+          wantsOld: /old money|preppy|loafer|oxford/.test(t),
+          monochrome: /mono/.test(t),
+          earth: /earth|beige|brown|olive|tan/.test(t),
+          under: Number((t.match(/under\s*\$?(\d+)/)||[])[1]||0)||null
+        };
+      },
+      score(item, prefs, {budget, gender}){
+        let s = 0;
+        const b = budget || prefs.under;
+        if(b && item.price <= b) s += 2;
+        if(gender && item.gender !== 'Unisex' && item.gender !== gender) s -= 2;
+        const tagMatch = (kw) => item.tags?.some?.(t => String(t).toLowerCase().includes(kw));
+        if(prefs.wantsDate && (tagMatch('dress') || tagMatch('evening'))) s += 3;
+        if(prefs.wantsGym && (tagMatch('gym') || tagMatch('athlet') || tagMatch('training') || tagMatch('sports'))) s += 3;
+        if(prefs.wantsStreet && (tagMatch('street') || tagMatch('hoodie') || tagMatch('sneaker'))) s += 2;
+        if(prefs.wantsSmart && (tagMatch('smart') || tagMatch('formal') || tagMatch('shirt') || tagMatch('blazer') || tagMatch('trouser'))) s += 2;
+        if(prefs.wantsOld && (tagMatch('loafer') || tagMatch('oxford'))) s += 1;
+        if(prefs.monochrome && tagMatch('mono')) s += 1;
+        return s;
+      },
+      recommend(catalog, query, chips, gender, budget){
+        const prefs = this.parse(query + ' ' + chips.join(' '));
+        const scored = catalog.map(it => ({...it, _score:this.score(it, prefs, {budget, gender})}));
+        const keep = scored.filter(x => x._score > 0);
+        return (keep.length ? keep : scored).sort((a,b)=>b._score - a._score).slice(0,16);
+      }
+    };
+
+    /* ------------------------
+       UI logic
+       ------------------------ */
+    const chipsEl = document.getElementById('chips');
+    chipsEl.addEventListener('click', e=>{ const el = e.target.closest('.chip'); if(!el) return; el.classList.toggle('active'); });
+
+    const form = document.getElementById('styleForm');
+    const results = document.getElementById('results');
+    const chosen = document.getElementById('chosen');
+    const buildBtn = document.getElementById('buildOutfit');
+    const clearChosenBtn = document.getElementById('clearSelected');
+    const clearBtn = document.getElementById('clear');
+
+    let allItems = [], picks = new Map();
+
+    form.addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const query = document.getElementById('prompt').value.trim();
+      const budget = parseFloat(document.getElementById('budget').value || '0') || undefined;
+      const gender = document.getElementById('gender').value || undefined;
+      const chipTags = [...chipsEl.querySelectorAll('.chip.active')].map(x=>x.textContent);
+
+      // skeletons
+      results.innerHTML = ''; for(let i=0;i<8;i++){ const s = document.createElement('div'); s.className='skeleton'; results.appendChild(s); }
+
+      try{
+        const raw = await CatalogAdapter.fetchCatalog({ q: query || 'clothes' });
+        allItems = StylistEngine.recommend(raw, query, chipTags, gender, budget);
+        renderResults(allItems);
+        results.scrollIntoView({behavior:'smooth', block:'start'});
+      }catch(err){
+        console.error(err); toast('Catalog fetch failed. Try again.');
+        results.innerHTML = '';
+      }
+    });
+
+    clearBtn.addEventListener('click', ()=>{
+      form.reset(); [...chipsEl.querySelectorAll('.chip.active')].forEach(c=>c.classList.remove('active'));
+      results.innerHTML = ''; chosen.innerHTML = ''; picks.clear(); setPickedState();
+    });
+
+    function renderResults(list){
+      results.innerHTML = '';
+      list.forEach(item=>{
+        const card = document.createElement('article');
+        card.className = 'card'; card.role = 'listitem';
+        card.innerHTML = `
+          <img src="${item.img}" alt="${item.title}">
+          <div class="title">${item.title}</div>
+          <div class="meta">
+            <span class="hint">${item.brand}</span>
+            <span class="price">$${item.price}</span>
+          </div>
+          <button class="pick" aria-pressed="${picks.has(item.id) ? 'true' : 'false'}">Add to outfit</button>
+          <div class="hint">${(item.tags||[]).join(' • ')}</div>
+        `;
+        const btn = card.querySelector('.pick');
+        btn.addEventListener('click', ()=>{
+          if(picks.has(item.id)){ picks.delete(item.id); btn.setAttribute('aria-pressed','false'); btn.textContent='Add to outfit'; }
+          else { picks.set(item.id, item); btn.setAttribute('aria-pressed','true'); btn.textContent='Remove'; }
+          drawChosen();
+        });
+        results.appendChild(card);
+      });
+      setPickedState();
+    }
+
+    function drawChosen(){
+      chosen.innerHTML = '';
+      [...picks.values()].forEach(it=>{
+        const pill = document.createElement('span');
+        pill.className = 'pill';
+        pill.innerHTML = `<strong>${it.title}</strong> <span class="hint">$${it.price}</span> <button aria-label="Remove">✕</button>`;
+        pill.querySelector('button').addEventListener('click', ()=>{ picks.delete(it.id); drawChosen(); renderResults(allItems); });
+        chosen.appendChild(pill);
+      });
+      setPickedState();
+    }
+
+    function setPickedState(){
+      const has = picks.size > 0;
+      buildBtn.disabled = !has;
+      clearChosenBtn.disabled = !has;
+    }
+
+    clearChosenBtn.addEventListener('click', ()=>{ picks.clear(); drawChosen(); renderResults(allItems); });
+
+    buildBtn.addEventListener('click', ()=>{
+      const total = [...picks.values()].reduce((s,x)=>s+Number(x.price||0),0);
+      toast(`Outfit locked with ${picks.size} items — $${total.toFixed(0)}. Scroll to Try‑On.`);
+      document.getElementById('tryon').scrollIntoView({behavior:'smooth'});
+    });
+
+    /* ------------------------
+       Try‑On (on‑device simulation)
+       ------------------------ */
+    const drop = document.getElementById('drop');
+    const pick = document.getElementById('pick');
+    const input = document.getElementById('photo');
+    const tryOnBtn = document.getElementById('tryOnBtn');
+    const dlBtn = document.getElementById('download');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    let photoBlob = null;
+
+    ;['dragenter','dragover'].forEach(ev=> drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.add('dragover'); }));
+    ;['dragleave','drop'].forEach(ev=> drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.remove('dragover'); }));
+    drop.addEventListener('drop', async (e)=>{ const f = e.dataTransfer.files?.[0]; if(f) await loadPhoto(f); });
+    pick.addEventListener('click', ()=> input.click());
+    input.addEventListener('change', async ()=>{ const f = input.files?.[0]; if(f) await loadPhoto(f); });
+
+    async function loadPhoto(file){
+      if(!file.type.startsWith('image/')) return toast('Please choose an image file.');
+      photoBlob = file; tryOnBtn.disabled = false; await drawBasePreview();
+    }
+
+    async function drawBasePreview(){
+      ctx.fillStyle = '#0c0d10'; ctx.fillRect(0,0,canvas.width,canvas.height);
+      const img = await createImageBitmap(photoBlob); const r = fitContain(img.width, img.height, canvas.width, canvas.height);
+      ctx.drawImage(img, r.x, r.y, r.w, r.h);
+    }
+
+    document.getElementById('tryOnBtn').addEventListener('click', async ()=>{
+      if(!photoBlob) return toast('Upload a photo first');
+      const items = [...picks.values()];
+      await renderComposite(items);
+      dlBtn.disabled = true; // We enable after composite to ensure PNG is ready
+      dlBtn.disabled = false;
+    });
+
+    dlBtn.addEventListener('click', ()=>{
+      const link = document.createElement('a');
+      link.download = 'driplab-tryon.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    });
+
+    async function renderComposite(items){
+      // Base photo already drawn
+      // Draw item thumbnails along the bottom like a rack
+      const pad = 10, thumbH = 140;
+      const eachW = Math.min(200, (canvas.width - pad*(items.length+1))/Math.max(1,items.length));
+      for(let i=0;i<items.length;i++){
+        const it = items[i]; const art = await loadImage(it.img);
+        const ar = fitContain(art.width, art.height, eachW, thumbH);
+        const x = pad + i*(eachW+pad);
+        const y = canvas.height - thumbH - pad;
+        // card
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        roundRect(ctx, x-4, y-6, eachW+8, thumbH+12, 12, true, false);
+        ctx.drawImage(art, x + (eachW-ar.w)/2, y + (thumbH-ar.h)/2, ar.w, ar.h);
+      }
+      // Light overlay
+      const grad = ctx.createRadialGradient(canvas.width*0.5, canvas.height*0.25, 40, canvas.width*0.5, canvas.height*0.25, canvas.width*0.8);
+      grad.addColorStop(0,'rgba(255,255,255,0.06)');
+      grad.addColorStop(1,'rgba(255,255,255,0)');
+      ctx.fillStyle = grad; ctx.fillRect(0,0,canvas.width,canvas.height);
+    }
+
+    /* ------------------------
+       Helpers
+       ------------------------ */
+    function loadImage(src){
+      return new Promise((res,rej)=>{ const i = new Image(); i.crossOrigin = 'anonymous'; i.onload=()=>res(i); i.onerror=rej; i.src=src; });
+    }
+    function fitContain(w,h, W,H){
+      const r = Math.min(W/w, H/h); const nw = Math.round(w*r), nh=Math.round(h*r);
+      return { w:nw, h:nh, x:Math.round((W-nw)/2), y:Math.round((H-nh)/2) };
+    }
+    function roundRect(ctx, x, y, w, h, r, fill, stroke){
+      if (typeof r === 'number') r = {tl:r, tr:r, br:r, bl:r};
+      ctx.beginPath(); ctx.moveTo(x+r.tl,y);
+      ctx.lineTo(x+w-r.tr,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r.tr);
+      ctx.lineTo(x+w,y+h-r.br); ctx.quadraticCurveTo(x+w,y+h,x+w-r.br,y+h);
+      ctx.lineTo(x+r.bl,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r.bl);
+      ctx.lineTo(x,y+r.tl); ctx.quadraticCurveTo(x,y,x+r.tl,y); ctx.closePath();
+      if(fill) ctx.fill(); if(stroke) ctx.stroke();
+    }
+  </script>
+</body>
+</html>

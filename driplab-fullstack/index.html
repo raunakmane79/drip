@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DripLab — AI Stylist & Virtual Try‑On (API‑Ready)</title>
+  <meta name="description" content="Apple‑style fashion site that generates outfits from a real catalog API and previews looks on your photo via a try‑on API.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#060708; --ink:#f2f4f6; --muted:#aeb4bb; --line:#1a1a1c; --radius:22px;
+      --shadow:0 14px 34px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.04);
+      --glass:#0c0d10cc; --ring:#ffffff26;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,Helvetica,sans-serif;color:var(--ink);
+      background:
+        radial-gradient(1200px 600px at 80% -10%, #14151a 0%, transparent 45%),
+        radial-gradient(1000px 600px at 10% 110%, #15161a 0%, transparent 50%),
+        linear-gradient(180deg,#0a0b0d 0%, #0b0c0f 60%, #07080a 100%);
+      -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; overflow-x:hidden;}
+    a{color:inherit;text-decoration:none}
+    img{max-width:100%;display:block}
+    .container{width:min(1240px, 92vw);margin-inline:auto}
+    .topbar{position:sticky; top:0; z-index:60; backdrop-filter:saturate(180%) blur(18px); background:#0c0d10cc; border-bottom:1px solid #1a1a1c}
+    .nav{display:flex; align-items:center; justify-content:space-between; padding:14px 0}
+    .brand{display:flex; align-items:center; gap:.6rem; font-weight:900; letter-spacing:.02em}
+    .logo{width:28px; height:28px; border-radius:8px; background:conic-gradient(from 0deg, #fff, #c9d1ff, #fff); box-shadow:inset 0 -1px 0 rgba(0,0,0,.35); mask-image: radial-gradient(circle at 50% 50%, black 62%, transparent 63%)}
+    .menu{display:flex; gap:1.2rem; align-items:center}
+    .menu a{color:#e6e7e9cc; font-weight:500}
+    .menu a:hover{color:#fff}
+    .cta{padding:.8rem 1.05rem; border:1px solid #2a2a2b; border-radius:14px; background:linear-gradient(180deg,#19191b 0%,#121214 100%); color:#fff; font-weight:800; box-shadow:var(--shadow); transition:transform .2s ease}
+    .cta:hover{transform:translateY(-2px)}
+
+    .hero{position:relative; overflow:hidden; padding:clamp(48px,9vw,120px) 0 18px}
+    .hero-grid{display:grid; grid-template-columns:1.2fr .8fr; gap:40px; align-items:center}
+    .eyebrow{display:inline-flex; gap:.6rem; align-items:center; padding:6px 10px; border:1px solid #262627; border-radius:999px; background:#121214; box-shadow:var(--shadow)}
+    .h1{margin:14px 0 10px; font-size:clamp(2.1rem, 6vw, 4.1rem); line-height:1.02; letter-spacing:-.02em; font-weight:900}
+    .lead{color:#cbd0d6; font-size:1.1rem; line-height:1.72; max-width:64ch}
+
+    .panel{border:1px solid #1e1e20; background:linear-gradient(180deg,#141415 0%,#101011 100%); border-radius:22px; padding:18px; box-shadow:var(--shadow)}
+    .row{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+    .field{display:flex; flex-direction:column; gap:8px}
+    .label{font-weight:700; font-size:.92rem; color:#dfe3ea}
+    .input, .select, .textarea{width:100%; padding:1rem 1rem; border-radius:14px; border:1px solid #2a2a2b; background:#111112; color:#fff; outline:none}
+    .textarea{min-height:92px; resize:vertical}
+    .chips{display:flex; gap:8px; flex-wrap:wrap}
+    .chip{padding:.5rem .8rem; border:1px solid #2a2a2b; border-radius:999px; background:#111215; color:#dfe3ea; font-size:.82rem; box-shadow:var(--shadow); cursor:pointer; user-select:none}
+    .chip.active{background:#fff; color:#111}
+    .actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px}
+    .btn{padding:1rem 1.1rem; border-radius:14px; border:1px solid #2a2a2b; font-weight:900; background:#ffffff; color:#101010; cursor:pointer}
+    .btn.secondary{background:#161618; color:#f5f5f5; border-color:#2c2c2d}
+    .btn.ghost{background:transparent; color:#e8eaee}
+    .hint{font-size:.86rem; color:#aeb4bb}
+    .divider{height:1px; background:#1a1a1c; margin:16px 0}
+
+    .grid{display:grid; grid-template-columns:repeat(4,1fr); gap:12px}
+    @media (max-width:1100px){.grid{grid-template-columns:repeat(3,1fr)}}
+    @media (max-width:780px){.hero-grid{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}}
+    @media (max-width:520px){.grid{grid-template-columns:1fr}}
+    .card{border:1px solid #1d1d20; background:linear-gradient(180deg,#141415 0%,#101011 100%); border-radius:16px; padding:12px; display:flex; flex-direction:column; gap:10px; box-shadow:var(--shadow)}
+    .card img{width:100%; height:240px; object-fit:cover; border-radius:12px}
+    .meta{display:flex; align-items:center; justify-content:space-between; gap:8px}
+    .title{font-weight:800; font-size:.98rem}
+    .price{font-weight:900}
+    .pick{padding:.65rem .8rem; border:1px solid #2a2a2b; border-radius:12px; font-weight:800; background:#fff; color:#0f0f0f; cursor:pointer}
+    .pick[aria-pressed="true"]{background:#111; color:#fff; border-color:#444}
+
+    .skeleton{position:relative; overflow:hidden; background:#121214; border-radius:16px; border:1px solid #202024; height:320px}
+    .skeleton::after{content:""; position:absolute; inset:0; background:linear-gradient(90deg, transparent, rgba(255,255,255,.06), transparent); animation:shimmer 1.6s infinite}
+    @keyframes shimmer{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+
+    .toast{position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#111215; border:1px solid #2a2a2b; padding:12px 14px; border-radius:12px; color:#eaecef; z-index:80; display:none}
+    .toast.show{display:block}
+
+    .selections{display:flex; gap:10px; flex-wrap:wrap}
+    .pill{display:inline-flex; gap:8px; align-items:center; padding:.55rem .8rem; border:1px solid #2a2a2b; border-radius:999px; background:#111215}
+    .pill button{background:transparent; border:none; color:#cdd1d7; cursor:pointer}
+
+    .tryon{display:grid; grid-template-columns:1.1fr .9fr; gap:16px; align-items:start}
+    @media (max-width:920px){.tryon{grid-template-columns:1fr}}
+    .drop{border:2px dashed #2a2a2b; border-radius:18px; padding:16px; display:flex; gap:12px; align-items:center; justify-content:center; min-height:180px; background:#0f1012}
+    .drop.dragover{border-color:#5f9bff}
+    .preview.panel{min-height:320px}
+    canvas{max-width:100%; height:auto; border-radius:12px}
+    footer{border-top:1px solid #1a1a1c; padding:26px 0; margin-top:42px; color:#bdbdbd}
+  </style>
+</head>
+<body>
+  <script>
+    // ---- SIMPLE ENV (override these values in a script tag before this one) ----
+    window.ENV = Object.assign({
+      CATALOG_MODE: 'REST_JSON', // 'REST_JSON' | 'SHOPIFY' | 'MOCK'
+      // REST JSON: Your backend proxy endpoint that returns array of items [{id,title,brand,gender,price,img,tags:[]}, ...]
+      CATALOG_ENDPOINT: '/api/catalog',
+      // Shopify: Storefront GraphQL endpoint and token (use a server proxy to keep tokens secret in prod)
+      SHOPIFY_ENDPOINT: '/api/shopify', // your proxy path
+      SHOPIFY_COLLECTION_HANDLE: '',     // optional: filter by a collection
+      // Try-on API: your backend proxy that accepts multipart(form-data) {photo, items:[ids]} -> {image: dataURL or URL}
+      TRYON_ENDPOINT: '/api/tryon'
+    }, window.ENV || {});
+  </script>
+
+  <header class="topbar" aria-label="Site Header">
+    <div class="container nav">
+      <a href="#" class="brand" aria-label="Homepage"><span class="logo" aria-hidden="true"></span> DripLab</a>
+      <nav class="menu" aria-label="Primary">
+        <a href="#stylist">AI Stylist</a><a href="#catalog">Catalog</a><a href="#tryon">Virtual Try‑On</a>
+        <a class="cta" href="#how">How it works</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <span class="eyebrow">Apple‑style UI • API‑ready</span>
+        <h1 class="h1">Describe your vibe. <br/>We’ll build the outfit.</h1>
+        <p class="lead">Hook this UI to your real product feed and a try‑on provider (via your proxy). Users select items and preview the look on their photo.</p>
+      </div>
+      <div class="panel">
+        <form id="styleForm" aria-label="AI Stylist form">
+          <div class="field">
+            <label class="label" for="prompt">What do you need?</label>
+            <textarea id="prompt" class="textarea" placeholder="e.g., ‘date‑night smart‑casual under $200’" required></textarea>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <div class="field">
+              <label class="label" for="budget">Budget (USD)</label>
+              <input id="budget" class="input" type="number" min="0" step="10" placeholder="200" />
+            </div>
+            <div class="field">
+              <label class="label" for="gender">Audience</label>
+              <select id="gender" class="select">
+                <option value="">Any</option><option>Men</option><option>Women</option><option>Unisex</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="margin-top:8px">
+            <div class="label">Optional style chips</div>
+            <div class="chips" id="chips"><span class="chip">Old Money</span><span class="chip">Streetwear</span><span class="chip">Smart Casual</span><span class="chip">Athleisure</span><span class="chip">Monochrome</span><span class="chip">Earth Tones</span></div>
+          </div>
+          <div class="actions">
+            <button class="btn" type="submit">Find outfits</button>
+            <button class="btn secondary" type="button" id="clear">Reset</button>
+          </div>
+          <p class="hint">Use a compliant source (official API/partner or licensed feed). Route via your own backend proxy.</p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="container" id="catalog" style="padding:18px 0 8px">
+    <h2>Catalog matches</h2>
+    <p class="hint">If nothing shows, check your proxy endpoints in <code>window.ENV</code>.</p>
+    <div class="grid" id="results" role="list"></div>
+    <div class="divider"></div>
+    <h3>Selected items</h3>
+    <div class="selections" id="chosen"></div>
+    <div class="actions" style="margin-top:10px">
+      <button class="btn" id="buildOutfit" disabled>Build outfit</button>
+      <button class="btn ghost" id="clearSelected" disabled>Clear</button>
+    </div>
+  </section>
+
+  <section class="container" id="tryon" style="padding:24px 0 36px">
+    <h2>Virtual Try‑On</h2>
+    <div class="tryon">
+      <div class="panel">
+        <div class="field">
+          <div class="label">Upload your photo</div>
+          <div id="drop" class="drop" aria-label="Drop a portrait here">
+            <input type="file" id="photo" accept="image/*" style="display:none" />
+            <button class="btn secondary" id="pick">Choose image</button>
+            <span class="hint">or drag & drop</span>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="tryOnBtn" disabled>Try on outfit</button>
+          <button class="btn ghost" id="download" disabled>Download preview</button>
+        </div>
+        <p class="hint">This calls your <code>TRYON_ENDPOINT</code> proxy (multipart form). The API should return a PNG/JPEG (binary) or data URL.</p>
+      </div>
+      <div class="preview panel">
+        <canvas id="canvas" width="768" height="960" aria-label="Try‑on preview canvas"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <section class="container" id="how" style="padding:0 0 32px">
+    <div class="panel">
+      <h3>Integration notes</h3>
+      <ol class="hint">
+        <li><b>CatalogAdapter</b>: Set <code>window.ENV.CATALOG_MODE</code> and endpoints. Use your backend proxy to attach API keys.</li>
+        <li><b>StylistEngine</b>: Simple scorer; keep or replace with an API ranking call/embedding search.</li>
+        <li><b>TryOnAdapter</b>: Sends <i>photo + selected item IDs</i> to <code>TRYON_ENDPOINT</code> via multipart form. Expects image response.</li>
+      </ol>
+      <p class="hint">Security: never expose retailer tokens client‑side; always proxy through your server.</p>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <footer>
+    <div class="container" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div class="hint">© 2035 DripLab. API‑ready frontend.</div>
+      <div class="hint">Plain HTML/CSS/JS.</div>
+    </div>
+  </footer>
+
+  <script>
+    /* ------------------------
+       Toast helper
+       ------------------------ */
+    const toast = (msg, ms=2600)=>{
+      const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show');
+      setTimeout(()=> el.classList.remove('show'), ms);
+    };
+
+    /* ------------------------
+       Mock fallback catalog
+       ------------------------ */
+    const mockCatalog = [
+      { id:"sku-oxford-01", title:"Italian Oxford Shirt", brand:"Aurelio", gender:"Men", price:89, img:"https://images.unsplash.com/photo-1514315384763-ba401779410f?q=80&w=1200&auto=format&fit=crop", tags:["Old Money","Smart Casual","Monochrome","Shirt"] },
+      { id:"sku-blazer-01", title:"Unstructured Blazer", brand:"Verve", gender:"Men", price:159, img:"https://images.unsplash.com/photo-1539109136881-3be0616acf4b?q=80&w=1200&auto=format&fit=crop", tags:["Smart Casual","Old Money","Neutral","Blazer"] },
+      { id:"sku-dress-01", title:"Silk Slip Dress", brand:"Nocturne", gender:"Women", price:199, img:"https://images.unsplash.com/photo-1519741497674-611481863552?q=80&w=1200&auto=format&fit=crop", tags:["Date Night","Evening","Monochrome","Dress"] },
+      { id:"sku-bomber-01", title:"Satin Bomber", brand:"Axis", gender:"Unisex", price:129, img:"https://images.unsplash.com/photo-1515010137531-7d55dbb2ebad?q=80&w=1200&auto=format&fit=crop", tags:["Streetwear","Techwear","Layer","Jacket"] },
+      { id:"sku-tee-01", title:"Heavyweight Tee", brand:"Coreline", gender:"Unisex", price:39, img:"https://images.unsplash.com/photo-1487222477894-8943e31ef7b2?q=80&w=1200&auto=format&fit=crop", tags:["Athleisure","Streetwear","Gym","Top"] },
+      { id:"sku-trou-01", title:"Tailored Trousers", brand:"Aurelio", gender:"Men", price:129, img:"https://images.unsplash.com/photo-1544033527-b192daee1f3f?q=80&w=1200&auto=format&fit=crop", tags:["Old Money","Smart Casual","Monochrome","Pants"] },
+      { id:"sku-sneak-01", title:"Minimal Leather Sneakers", brand:"Linea", gender:"Unisex", price:149, img:"https://images.unsplash.com/photo-1491553895911-0055eca6402d?q=80&w=1200&auto=format&fit=crop", tags:["Streetwear","Smart Casual","Monochrome","Shoes"] },
+      { id:"sku-loaf-01", title:"Penny Loafers", brand:"Galleria", gender:"Men", price:179, img:"https://images.unsplash.com/photo-1491555103944-7c647fd857e6?q=80&w=1200&auto=format&fit=crop", tags:["Old Money","Smart Casual","Evening","Shoes"] },
+      { id:"sku-leggings-01", title:"Compression Leggings", brand:"Pulse", gender:"Women", price:59, img:"https://images.unsplash.com/photo-1519744792095-2f2205e87b6f?q=80&w=1200&auto=format&fit=crop", tags:["Athleisure","Gym","Training","Bottom"] },
+      { id:"sku-tracks-01", title:"Track Set Jacket", brand:"Pulse", gender:"Unisex", price:99, img:"https://images.unsplash.com/photo-1600185351270-4c6b0d6f0f62?q=80&w=1200&auto=format&fit=crop", tags:["Athleisure","Gym","Warmups","Jacket"] }
+    ];
+
+    /* ------------------------
+       Adapters (API-ready)
+       ------------------------ */
+    const CatalogAdapter = {
+      async fetchCatalog(params){
+        const { CATALOG_MODE, CATALOG_ENDPOINT, SHOPIFY_ENDPOINT, SHOPIFY_COLLECTION_HANDLE } = window.ENV;
+        try{
+          if(CATALOG_MODE === 'REST_JSON'){
+            // Your proxy should support filters via query params
+            const qs = new URLSearchParams(params || {}).toString();
+            const res = await fetch(`${CATALOG_ENDPOINT}${qs ? ('?'+qs):''}`, {headers:{'Accept':'application/json'}});
+            if(!res.ok) throw new Error('Catalog fetch failed');
+            return await res.json(); // expects normalized array
+          }
+          if(CATALOG_MODE === 'SHOPIFY'){
+            // Call your server proxy which handles Storefront GraphQL and secrets
+            const res = await fetch(`${SHOPIFY_ENDPOINT}`, {
+              method:'POST',
+              headers:{'Content-Type':'application/json','Accept':'application/json'},
+              body: JSON.stringify({ collection: SHOPIFY_COLLECTION_HANDLE || null, params })
+            });
+            if(!res.ok) throw new Error('Shopify proxy failed');
+            const data = await res.json();
+            return data.items; // proxy should return normalized {items:[...]}
+          }
+          // Fallback to mock
+          return mockCatalog;
+        }catch(err){
+          console.error(err); toast('Catalog: using mock data'); return mockCatalog;
+        }
+      }
+    };
+
+    const TryOnAdapter = {
+      async tryOn({photoFile, itemIds}){
+        const { TRYON_ENDPOINT } = window.ENV;
+        if(!TRYON_ENDPOINT) throw new Error('TRYON_ENDPOINT not configured');
+        const fd = new FormData();
+        fd.append('photo', photoFile);
+        fd.append('items', JSON.stringify(itemIds));
+        // Optionally include size/fit prefs, pose, background, etc.
+        const res = await fetch(TRYON_ENDPOINT, { method:'POST', body: fd });
+        if(!res.ok) throw new Error('Try‑on request failed');
+        // Accept either data URL text or binary image
+        const ct = res.headers.get('Content-Type') || '';
+        if(ct.includes('application/json')){
+          const j = await res.json();
+          return j.image; // should be data URL or absolute URL
+        }else if(ct.startsWith('image/')){
+          const blob = await res.blob();
+          return URL.createObjectURL(blob);
+        }else{
+          // Attempt text (data URL)
+          return await res.text();
+        }
+      }
+    };
+
+    /* ------------------------
+       Simple “AI” filtering
+       ------------------------ */
+    const StylistEngine = {
+      parse(text){
+        const t = (text||'').toLowerCase();
+        return {
+          wantsDate: /date|evening|night/.test(t),
+          wantsGym: /gym|athlet|workout|training/.test(t),
+          wantsStreet: /street|bomber|techwear|sneaker/.test(t),
+          wantsSmart: /smart|blazer|trouser|office|meeting|formal/.test(t),
+          wantsOld: /old money|preppy|loaf|oxford/.test(t),
+          monochrome: /mono/.test(t),
+          earth: /earth|beige|brown|olive|tan/.test(t),
+          under: Number((t.match(/under\s*\$?(\d+)/)||[])[1]||0)||null
+        };
+      },
+      score(item, prefs, {budget, gender}){
+        let s = 0;
+        const b = budget || prefs.under;
+        if(b && item.price <= b) s += 2;
+        if(gender && item.gender !== 'Unisex' && item.gender !== gender) s -= 2;
+        const tagMatch = (kw) => item.tags?.some?.(t => t.toLowerCase().includes(kw));
+        if(prefs.wantsDate && (tagMatch('evening') || tagMatch('dress'))) s += 3;
+        if(prefs.wantsGym && (tagMatch('gym') || tagMatch('training') || tagMatch('athleisure'))) s += 3;
+        if(prefs.wantsStreet && tagMatch('street')) s += 2;
+        if(prefs.wantsSmart && (tagMatch('smart') || tagMatch('blazer') || tagMatch('trouser'))) s += 2;
+        if(prefs.wantsOld && (tagMatch('old money') || tagMatch('oxford') || tagMatch('loafer'))) s += 2;
+        if(prefs.monochrome && tagMatch('mono')) s += 1;
+        return s;
+      },
+      recommend(catalog, query, chips, gender, budget){
+        const prefs = this.parse(query + ' ' + chips.join(' '));
+        const scored = catalog.map(it => ({...it, _score:this.score(it, prefs, {budget, gender})}));
+        const keep = scored.filter(x => x._score > 0);
+        return (keep.length ? keep : scored).sort((a,b)=>b._score - a._score).slice(0,16);
+      }
+    };
+
+    /* ------------------------
+       UI logic
+       ------------------------ */
+    const chipsEl = document.getElementById('chips');
+    chipsEl.addEventListener('click', e=>{ const el = e.target.closest('.chip'); if(!el) return; el.classList.toggle('active'); });
+
+    const form = document.getElementById('styleForm');
+    const results = document.getElementById('results');
+    const chosen = document.getElementById('chosen');
+    const buildBtn = document.getElementById('buildOutfit');
+    const clearChosenBtn = document.getElementById('clearSelected');
+    const clearBtn = document.getElementById('clear');
+
+    let allItems = [], picks = new Map();
+
+    form.addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const query = document.getElementById('prompt').value.trim();
+      const budget = parseFloat(document.getElementById('budget').value || '0') || undefined;
+      const gender = document.getElementById('gender').value || undefined;
+      const chipTags = [...chipsEl.querySelectorAll('.chip.active')].map(x=>x.textContent);
+
+      // skeletons
+      results.innerHTML = ''; for(let i=0;i<8;i++){ const s = document.createElement('div'); s.className='skeleton'; results.appendChild(s); }
+
+      const raw = await CatalogAdapter.fetchCatalog({ q: query, budget, gender, chips: chipTags.join(',') });
+      allItems = StylistEngine.recommend(normalizeCatalog(raw), query, chipTags, gender, budget);
+      renderResults(allItems);
+      results.scrollIntoView({behavior:'smooth', block:'start'});
+    });
+
+    clearBtn.addEventListener('click', ()=>{
+      form.reset(); [...chipsEl.querySelectorAll('.chip.active')].forEach(c=>c.classList.remove('active'));
+      results.innerHTML = ''; chosen.innerHTML = ''; picks.clear(); setPickedState();
+    });
+
+    function normalizeCatalog(arr){
+      // Ensure minimal shape for each item
+      return (arr||[]).map(it=>({
+        id: it.id || it.sku || crypto.randomUUID(),
+        title: it.title || it.name || 'Untitled',
+        brand: it.brand || it.vendor || 'Brand',
+        gender: it.gender || 'Unisex',
+        price: Number(it.price || it.minPrice || 0),
+        img: it.img || it.image || it.images?.[0] || '',
+        tags: it.tags || it.tagList || []
+      }));
+    }
+
+    function renderResults(list){
+      results.innerHTML = '';
+      list.forEach(item=>{
+        const card = document.createElement('article');
+        card.className = 'card'; card.role = 'listitem';
+        card.innerHTML = `
+          <img src="${item.img}" alt="${item.title}">
+          <div class="title">${item.title}</div>
+          <div class="meta">
+            <span class="hint">${item.brand}</span>
+            <span class="price">$${item.price}</span>
+          </div>
+          <button class="pick" aria-pressed="${picks.has(item.id) ? 'true' : 'false'}">Add to outfit</button>
+          <div class="hint">${(item.tags||[]).join(' • ')}</div>
+        `;
+        const btn = card.querySelector('.pick');
+        btn.addEventListener('click', ()=>{
+          if(picks.has(item.id)){ picks.delete(item.id); btn.setAttribute('aria-pressed','false'); btn.textContent='Add to outfit'; }
+          else { picks.set(item.id, item); btn.setAttribute('aria-pressed','true'); btn.textContent='Remove'; }
+          drawChosen();
+        });
+        results.appendChild(card);
+      });
+      setPickedState();
+    }
+
+    function drawChosen(){
+      chosen.innerHTML = '';
+      [...picks.values()].forEach(it=>{
+        const pill = document.createElement('span');
+        pill.className = 'pill';
+        pill.innerHTML = `<strong>${it.title}</strong> <span class="hint">$${it.price}</span> <button aria-label="Remove">✕</button>`;
+        pill.querySelector('button').addEventListener('click', ()=>{ picks.delete(it.id); drawChosen(); renderResults(allItems); });
+        chosen.appendChild(pill);
+      });
+      setPickedState();
+    }
+
+    function setPickedState(){
+      const has = picks.size > 0;
+      buildBtn.disabled = !has;
+      clearChosenBtn.disabled = !has;
+    }
+
+    clearChosenBtn.addEventListener('click', ()=>{ picks.clear(); drawChosen(); renderResults(allItems); });
+
+    buildBtn.addEventListener('click', ()=>{
+      const total = [...picks.values()].reduce((s,x)=>s+Number(x.price||0),0);
+      toast(`Outfit locked with ${picks.size} items — $${total.toFixed(0)}. Scroll to Try‑On.`);
+      document.getElementById('tryon').scrollIntoView({behavior:'smooth'});
+    });
+
+    /* ------------------------
+       Try‑On flow
+       ------------------------ */
+    const drop = document.getElementById('drop');
+    const pick = document.getElementById('pick');
+    const input = document.getElementById('photo');
+    const tryOnBtn = document.getElementById('tryOnBtn');
+    const dlBtn = document.getElementById('download');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    let photoBlob = null;
+
+    ;['dragenter','dragover'].forEach(ev=> drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.add('dragover'); }));
+    ;['dragleave','drop'].forEach(ev=> drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.remove('dragover'); }));
+    drop.addEventListener('drop', async (e)=>{ const f = e.dataTransfer.files?.[0]; if(f) await loadPhoto(f); });
+    pick.addEventListener('click', ()=> input.click());
+    input.addEventListener('change', async ()=>{ const f = input.files?.[0]; if(f) await loadPhoto(f); });
+
+    async function loadPhoto(file){
+      if(!file.type.startsWith('image/')) return toast('Please choose an image file.');
+      photoBlob = file; tryOnBtn.disabled = false; await drawBasePreview();
+    }
+
+    async function drawBasePreview(){
+      ctx.fillStyle = '#0c0d10'; ctx.fillRect(0,0,canvas.width,canvas.height);
+      const img = await createImageBitmap(photoBlob); const r = fitContain(img.width, img.height, canvas.width, canvas.height);
+      ctx.drawImage(img, r.x, r.y, r.w, r.h);
+    }
+
+    document.getElementById('tryOnBtn').addEventListener('click', async ()=>{
+      if(!photoBlob) return toast('Upload a photo first');
+      const ids = [...picks.values()].map(p=>p.id);
+      tryOnBtn.disabled = true; tryOnBtn.textContent = 'Generating...';
+      try{
+        const urlOrData = await TryOnAdapter.tryOn({photoFile: photoBlob, itemIds: ids});
+        await renderImageUrl(urlOrData);
+        dlBtn.disabled = false;
+      }catch(err){
+        console.error(err); toast('Try‑on failed — check TRYON_ENDPOINT proxy');
+      }finally{
+        tryOnBtn.disabled = false; tryOnBtn.textContent = 'Try on outfit';
+      }
+    });
+
+    dlBtn.addEventListener('click', ()=>{
+      const link = document.createElement('a');
+      link.download = 'driplab-tryon.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    });
+
+    async function renderImageUrl(urlOrData){
+      return new Promise((resolve, reject)=>{
+        const img = new Image(); img.crossOrigin = 'anonymous';
+        img.onload = ()=>{ ctx.drawImage(img, 0,0, canvas.width, canvas.height); resolve(); };
+        img.onerror = reject;
+        img.src = urlOrData;
+      });
+    }
+
+    /* ------------------------
+       Helpers
+       ------------------------ */
+    function fitContain(w,h, W,H){
+      const r = Math.min(W/w, H/h); const nw = Math.round(w*r), nh=Math.round(h*r);
+      return { w:nw, h:nh, x:Math.round((W-nw)/2), y:Math.round((H-nh)/2) };
+    }
+  </script>
+</body>
+</html>
